@@ -83,6 +83,60 @@ glob(repository.full_name, 'myorg/*') && contains(pull_request.labels[].name, 'b
 
 ---
 
+## Setup Checklist for GitHub Event Automations
+
+Before your GitHub event automation will work, make sure the following are in place:
+
+### 1. Install the OpenHands GitHub App on Your Org
+
+The OpenHands GitHub App must be installed on the GitHub organization that owns the repositories you want to monitor. Install it from your [GitHub integration settings](/openhands/usage/cloud/github-installation). The app needs access to the repositories that will generate events.
+
+### 2. Claim the GitHub Org in Your OpenHands Team Org
+
+Your OpenHands Cloud **team organization** must claim the GitHub org. This is what connects GitHub webhook events to your OpenHands org. If you're unsure whether your GitHub org is claimed, check your [organization settings](https://app.all-hands.dev/settings/organization) or ask your org admin.
+
+<Warning>
+**Common Pitfall — Personal Org vs. Team Org**
+
+GitHub events for organization repositories (e.g., `myorg/my-repo`) are routed to the **OpenHands team org** that has claimed that GitHub organization — _not_ to your personal org.
+
+If you create an automation under your **personal org** but the repo belongs to a **GitHub organization** claimed by a team org, events will silently never arrive. The automation will appear to work (manual triggers succeed), but no GitHub events will trigger it.
+
+**To fix this:** Make sure you've switched to the correct team org in OpenHands Cloud before creating the automation. You can check your current org in the org switcher at the top of the sidebar.
+</Warning>
+
+### 3. Add Service Accounts to the Team Org
+
+If you're using a service account (like a bot account) to run automations, that account must be a **member of the team org** in OpenHands Cloud. Invite them from the Organization Settings page.
+
+### Example: Setting Up a PR Review Bot
+
+Here's a complete walkthrough for setting up an event-driven PR review automation for a GitHub org:
+
+1. **Verify GitHub App installation**: Ensure the OpenHands GitHub App is installed on your GitHub org with access to the target repo
+2. **Switch to your team org**: In OpenHands Cloud, use the org switcher to select the team org that has claimed your GitHub org
+3. **Create the automation**: Ask OpenHands to create it:
+
+```
+Create an event-based automation called "PR Review Bot" that triggers
+when a pull request is labeled with "review" in the OpenHands/my-repo repository.
+
+It should review the PR for code quality, potential bugs, and best practices,
+then post the review as a PR comment.
+```
+
+4. **Test it**: Open a PR in the target repo and add the trigger label. Check your automation runs to verify it was triggered.
+
+<Tip>
+If the automation doesn't trigger, check:
+- Are you in the right org? (team org, not personal)
+- Is the GitHub org claimed by this team org?
+- Is the automation enabled?
+- Does the event type and filter match your test action?
+</Tip>
+
+---
+
 ## Custom Webhooks
 
 For services beyond GitHub—like Linear, Stripe, or Slack—register a custom webhook first, then create automations that use it.
