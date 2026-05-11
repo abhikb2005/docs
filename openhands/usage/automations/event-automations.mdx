@@ -13,7 +13,7 @@ Event-based automations run when something happens—a PR is opened, an issue is
 
 | Type | Setup | Best For |
 |------|-------|----------|
-| **Built-in (GitHub)** | None—just create the automation | PR reviews, issue triage, push-triggered tasks |
+| **Built-in (GitHub)** | [One-time org setup](#prerequisites-for-github-event-automations), then create automations | PR reviews, issue triage, push-triggered tasks |
 | **Custom Webhooks** | Register webhook first, then create automation | Linear, Stripe, Slack, and other services |
 
 ## GitHub Events (Built-In)
@@ -83,57 +83,82 @@ glob(repository.full_name, 'myorg/*') && contains(pull_request.labels[].name, 'b
 
 ---
 
-## Setup Checklist for GitHub Event Automations
+## Prerequisites for GitHub Event Automations
 
-Before your GitHub event automation will work, make sure the following are in place:
+GitHub event automations require some one-time setup before events will flow. If any step is missing, automations will appear to work (manual triggers succeed) but GitHub events will silently never arrive.
 
-### 1. Install the OpenHands GitHub App on Your Org
+### 1. Install the OpenHands GitHub App
 
 The OpenHands GitHub App must be installed on the GitHub organization that owns the repositories you want to monitor. Install it from your [GitHub integration settings](/openhands/usage/cloud/github-installation). The app needs access to the repositories that will generate events.
 
-### 2. Claim the GitHub Org in Your OpenHands Team Org
+### 2. Create an OpenHands Team Organization
 
-Your OpenHands Cloud **team organization** must claim the GitHub org. This is what connects GitHub webhook events to your OpenHands org. If you're unsure whether your GitHub org is claimed, check your [organization settings](https://app.all-hands.dev/settings/organization) or ask your org admin.
+If you're working with repositories owned by a GitHub organization (e.g., `myorg/my-repo`), you need an OpenHands **team organization** — not just a personal account. GitHub events for org repos are routed to team orgs, not personal orgs.
+
+If you don't already have one, create a team organization from the [OpenHands Cloud settings](https://app.all-hands.dev/settings).
+
+### 3. Claim Your GitHub Organization
 
 <Warning>
-**Common Pitfall — Personal Org vs. Team Org**
-
-GitHub events for organization repositories (e.g., `myorg/my-repo`) are routed to the **OpenHands team org** that has claimed that GitHub organization — _not_ to your personal org.
-
-If you create an automation under your **personal org** but the repo belongs to a **GitHub organization** claimed by a team org, events will silently never arrive. The automation will appear to work (manual triggers succeed), but no GitHub events will trigger it.
-
-**To fix this:** Make sure you've switched to the correct team org in OpenHands Cloud before creating the automation. You can check your current org in the org switcher at the top of the sidebar.
+**This is the most commonly missed step.** Without it, GitHub events have nowhere to be routed and will be silently dropped.
 </Warning>
 
-### 3. Add Service Accounts to the Team Org
+Your OpenHands team org must **claim** the GitHub organization to establish the link between GitHub webhooks and your OpenHands org. Claiming tells the event router: _"Events for repos in this GitHub org should go to this OpenHands team org."_
 
-If you're using a service account (like a bot account) to run automations, that account must be a **member of the team org** in OpenHands Cloud. Invite them from the Organization Settings page.
+To claim a GitHub org:
+
+1. Switch to your team org using the org switcher in the sidebar
+2. Go to **Organization Settings**
+3. In the **Git Conversation Routing** section, find your GitHub org
+4. Click **Claim**
+
+You must have admin access to the GitHub org to complete the claim. See [Claiming Git Organizations](/openhands/usage/cloud/organizations/settings#claiming-git-organizations) for full details.
+
+### 4. Create the Automation Under the Team Org
+
+Make sure you are switched to the **team org** (not your personal org) when creating the automation. The automation must live in the same org that claimed the GitHub organization — otherwise events won't match.
+
+### 5. (Optional) Add Service Accounts to the Team Org
+
+If you're using a service account (like a bot account) to create or own automations, that account must be a **member of the team org**. Invite them from the [Organization Members](/openhands/usage/cloud/organizations/managing-members) page.
 
 ### Example: Setting Up a PR Review Bot
 
-Here's a complete walkthrough for setting up an event-driven PR review automation for a GitHub org:
+Here's a complete walkthrough for setting up an event-driven PR review automation:
 
-1. **Verify GitHub App installation**: Ensure the OpenHands GitHub App is installed on your GitHub org with access to the target repo
-2. **Switch to your team org**: In OpenHands Cloud, use the org switcher to select the team org that has claimed your GitHub org
-3. **Create the automation**: Ask OpenHands to create it:
+1. **Install the GitHub App** on your GitHub org with access to the target repo
+2. **Switch to your team org** in OpenHands Cloud
+3. **Claim the GitHub org** in Organization Settings → Git Conversation Routing
+4. **Create the automation**:
 
 ```
 Create an event-based automation called "PR Review Bot" that triggers
-when a pull request is labeled with "review" in the OpenHands/my-repo repository.
+when a pull request is labeled with "review" in the myorg/my-repo repository.
 
 It should review the PR for code quality, potential bugs, and best practices,
 then post the review as a PR comment.
 ```
 
-4. **Test it**: Open a PR in the target repo and add the trigger label. Check your automation runs to verify it was triggered.
+5. **Test it**: Open a PR in the target repo and add the trigger label. Check your automation runs to verify it was triggered.
 
-<Tip>
-If the automation doesn't trigger, check:
-- Are you in the right org? (team org, not personal)
-- Is the GitHub org claimed by this team org?
-- Is the automation enabled?
-- Does the event type and filter match your test action?
-</Tip>
+### Troubleshooting
+
+If your automation doesn't trigger on GitHub events:
+
+<AccordionGroup>
+  <Accordion title="GitHub org not claimed">
+    The most common cause. Go to **Organization Settings → Git Conversation Routing** and check if your GitHub org shows as claimed. If not, click **Claim**. See [Claiming Git Organizations](/openhands/usage/cloud/organizations/settings#claiming-git-organizations).
+  </Accordion>
+  <Accordion title="Automation in personal org instead of team org">
+    GitHub events for org repos are routed to the **team org** that claimed the GitHub org. If you created the automation under your personal org, events will never reach it. Switch to the team org and recreate the automation.
+  </Accordion>
+  <Accordion title="Event type or filter mismatch">
+    Double-check that the event type (e.g., `pull_request.labeled`) and filter expression match the action you're testing. Use wildcards like `pull_request.*` to match all actions during debugging.
+  </Accordion>
+  <Accordion title="Automation is disabled">
+    Verify the automation is enabled. You can check via the automations list or by asking OpenHands to list your automations.
+  </Accordion>
+</AccordionGroup>
 
 ---
 
